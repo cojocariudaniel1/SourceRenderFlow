@@ -1,0 +1,9 @@
+{
+  "ffmpeg": "ffmpeg",
+  "momentum_folder": "D:\\SteamLibrary\\steamapps\\common\\Momentum Mod Playtest\\momentum",
+  "output_folder": "D:\\Output",
+  "idle_timeout": 500,
+  "video_width": 1920,
+  "video_height": 1080,
+  "font_size_offset": 4
+}

@@ -1,0 +1,5 @@
+PySide6
+pyside6-essentials
+pyside6-addons
+watchdog
+psutil

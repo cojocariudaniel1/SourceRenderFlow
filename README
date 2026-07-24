@@ -1,0 +1,227 @@
+# Render Flow
+
+A GUI tool for rendering Momentum Mod demos with motion blur, plus FFmpeg utilities.
+
+---
+
+## Requirements
+
+- Python 3.10+
+- PySide6
+
+```bash
+pip install PySide6
+```
+
+FFmpeg must be installed and either in your system PATH or configured in Settings.
+Download FFmpeg: https://ffmpeg.org/download.html
+
+---
+
+## Running
+
+```bash
+python main.py
+```
+
+---
+
+## Project Structure
+
+```
+RenderFlow/
+├── main.py              # Entry point
+├── app.py               # Main window
+├── config.py            # Config load/save (config.json)
+├── constants.py         # Colors, profiles, presets
+│
+├── core/
+│   ├── renderer.py      # TGA watcher + FFmpeg pipe logic
+│   └── ffmpeg_runner.py # Generic FFmpeg shell command runner
+│
+├── user_interface/
+│   ├── render_tab.py    # Render Flow tab
+│   ├── ffmpeg_tab.py    # Raw FFmpeg command tab
+│   ├── cut_tab.py       # Video cutter tab
+│   ├── audio_tab.py     # Audio tools tab
+│   └── settings_tab.py  # Settings tab
+│
+└── widgets/
+    ├── log_widget.py    # Colored log output widget
+    └── styled.py        # Reusable styled widgets
+```
+
+---
+
+### RENDER FLOW
+
+The main recording workflow.
+
+**How to use:**
+1. Set `host_framerate` in Momentum (e.g. `host_framerate 3600`)
+2. Select a profile or set custom FPS values
+3. Set your Momentum folder and output folder
+4. Set the base name to match what you'll use in `startmovie`
+5. Click **START WATCHING**
+6. In Momentum, run: `startmovie surf_myrun tga`
+7. The script detects frames as they appear, pipes them to FFmpeg with motion blur applied, and deletes them as it goes to save disk space
+8. When recording finishes (idle timeout reached), FFmpeg flushes and the output file is saved
+
+**Profiles:**
+
+| Profile | Source FPS | Blend frames | Quality |
+|---|---|---|---|
+| SVR Quality | 3600 | 30 | Matches SVR default |
+| High Quality | 1800 | 15 | Very good |
+| Good | 960 | 8 | Good for most content |
+| Fast | 480 | 4 | Quick test renders |
+| Draft | 360 | 3 | Fast preview |
+| Custom | any | computed | Full control |
+
+**Exposure** controls how much of each frame's time window is used for blur:
+- `0.5` = cinematic (50% shutter, standard film look)
+- `1.0` = full exposure (maximum blur)
+
+**Idle Timeout** — how many seconds to wait with no new frames before assuming recording has stopped. Increase this if the script stops before your run finishes (default: 300s).
+
+---
+
+### FFMPEG
+
+A raw FFmpeg command runner. Type any FFmpeg command and run it directly.
+Includes quick presets for common operations:
+- 360fps → 60fps motion blur
+- Extract audio
+- Remove audio
+- Convert to mp4
+- Probe file info
+
+---
+
+### CUT
+
+Trim a video to a start/end time range.
+
+- **Stream copy mode** (default): Very fast, no re-encoding. May not be frame-accurate on some formats.
+- **Re-encode mode**: Slower but frame-accurate. Required for some containers.
+
+Time format: `HH:MM:SS` or plain seconds (e.g. `90.5`).
+
+---
+
+### AUDIO
+
+Three sub-tools:
+
+**Add / Replace Audio** — Combine a video file with an audio file. Original audio is replaced. Output is re-encoded to AAC.
+
+**Remove Audio** — Strip all audio tracks from a video file. Video stream is stream-copied (fast).
+
+**Extract Audio** — Pull the audio track out of a video. Choose output format: AAC, MP3, WAV, FLAC, or stream copy.
+
+---
+
+### SETTINGS
+
+Persistent settings saved to `config.json` next to `main.py`.
+
+| Setting | Description |
+|---|---|
+| FFmpeg binary | Path to `ffmpeg.exe` or just `ffmpeg` if it's in PATH |
+| Momentum folder | Where Momentum saves TGA files |
+| Output folder | Where the rendered `.mov` file is saved |
+| Video width/height | Your recording resolution (must match what Momentum renders) |
+| Idle timeout | Seconds to wait for new frames before finishing |
+
+---
+
+## How Motion Blur Works
+
+Momentum records at a high framerate (e.g. 3600fps) by slowing down the simulation.
+Each frame is saved as a TGA file.
+
+The script pipes raw pixel data to FFmpeg which uses the `tmix` filter to blend multiple
+consecutive frames into one output frame — simulating the motion blur that a real camera
+shutter would produce.
+
+```
+source_fps = 3600
+output_fps = 60
+exposure   = 0.5
+
+frames_per_output = 3600 / 60  = 60   (60 input frames become 1 output frame)
+blend_frames      = 60 * 0.5   = 30   (blend 30 frames together)
+```
+
+The output is a DNxHR HQ `.mov` file — a high quality intermediate codec suitable for
+video editing. You can convert it to H.264/H.265 for distribution afterwards using the
+FFmpeg tab.
+
+---
+
+## Adding New Features
+
+The project is intentionally modular:
+
+- **New tab**: Create `user_interface/my_tab.py` with a `QWidget` subclass, import it in `user_interface/__init__.py`, add it to the tab list in `app.py`
+- **New core feature**: Add a module in `core/`, import in `core/__init__.py`
+- **New widget**: Add to `widgets/styled.py` or create a new file in `widgets/`
+- **New profile**: Add to the `PROFILES` dict in `constants.py`
+- **New FFmpeg preset**: Add to `FFMPEG_PRESETS` in `constants.py`
+
+---
+
+## Troubleshooting
+
+**TGA files not found / wrong count**
+The file scanner matches `{base_name}` followed by any number of digits. Make sure the base name in the app matches exactly what you pass to `startmovie`.
+
+**FFmpeg crashes immediately**
+Check that your resolution in Settings matches your actual Momentum recording resolution. A mismatch in pixel buffer size causes FFmpeg to crash.
+
+**Recording is very slow**
+This is expected at high framerates. At 3600fps the game runs at roughly 1/60th real speed. A 2-minute run takes ~35 minutes to record. Consider using 480fps or 960fps for test renders.
+
+**Output is empty / 0 frames**
+The idle timeout may have expired before any frames were sent. Increase the idle timeout in Settings or in the Render Flow tab.
+
+**Webm recording has no video stream**
+Momentum's webm encoder fails to write video above ~600fps (That I tested). Use TGA format for high framerates.
+
+---
+
+## Planned Features & Future Ideas
+
+This section tracks features that would improve the tool, roughly ordered by priority.
+
+### High Priority
+
+**1. Progress ETA**
+Calculate and display an estimated time remaining in the progress bar based on current frame count, total tick count, and encoding speed. Eliminates the guesswork of knowing when a render will finish.
+- Where to add: `core/renderer.py` — track start time and frames/sec, emit via `on_progress`
+- UI: extend the progress bar widget in `tabs/render_tab.py`
+
+**2. Auto-detect Resolution**
+Read the TGA header of the first frame to automatically detect width and height instead of requiring manual configuration in Settings. The TGA parsing code already exists in `core/renderer.py`.
+- Where to add: call `read_tga_header(first_file)` before starting FFmpeg, override `width`/`height` in params
+- Saves the most common misconfiguration error
+
+**3. Post-render Notification**
+Send a Windows desktop notification when encoding finishes so you don't have to watch the app.
+- Library: `plyer` (`pip install plyer`) or `win10toast`
+- Where to add: `core/renderer.py` at the end of `_render()`, or in `tabs/render_tab.py` inside `_on_finished()`
+
+**4. Output File Naming**
+Prevent overwriting previous renders by appending a timestamp or take number to the output filename.
+- Example: `surf_eryr2_take3_2026-03-17.mov`
+- Where to add: `core/renderer.py` in `_render()` when building `output_file`
+
+### Medium Priority
+
+**5. Preview Frame**
+Display the last processed TGA as a thumbnail in the UI so you can visually confirm what is being rendered without opening the folder.
+- Where to add: new `QLabel` with a `QPixmap` in `tabs/render_tab.py`, updated via a new `on_preview` callback in `core/renderer.py`
+
+**6. FFmpeg Progress Parsing**
+Parse the `frame=X fps=X` lines from FFmpeg stderr output to drive a proper encoding progress bar with percentage and speed.
+- Where to add: `core/renderer.py` in `read_ffmpeg_output()` — use regex to extract frame count and fps
