@@ -1,9 +1,14 @@
 {
   "ffmpeg": "ffmpeg",
-  "momentum_folder": "D:\\SteamLibrary\\steamapps\\common\\Momentum Mod Playtest\\momentum",
+  "momentum_folder": "D:\\Program Files (x86)\\Steam\\steamapps\\common\\Momentum Mod Playtest\\momentum",
   "output_folder": "D:\\Output",
   "idle_timeout": 500,
   "video_width": 1920,
   "video_height": 1080,
-  "font_size_offset": 4
+  "font_size_offset": 4,
+  "gpu_source_fps": 480,
+  "gpu_output_fps": 60,
+  "gpu_exposure": 0.5,
+  "gpu_encoder": "youtube",
+  "gpu_profile_version": 2
 }

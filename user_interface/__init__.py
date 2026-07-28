@@ -6,3 +6,4 @@ from .audio_tab import AudioTab
 from .settings_tab import SettingsTab
 # user_interface/__init__.py
 from .monitor_tab import MonitorTab
+from .gpu_capture_tab import GpuCaptureTab

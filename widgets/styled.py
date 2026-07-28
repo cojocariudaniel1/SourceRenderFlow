@@ -18,10 +18,13 @@ _FS_XL  = 20
 def init_theme(font_size_offset: int = 0):
     """Call once at startup with the user's font_size_offset from config."""
     global _FS_SM, _FS_MD, _FS_LG, _FS_XL
-    _FS_SM  = 9  + font_size_offset
-    _FS_MD  = 10 + font_size_offset
-    _FS_LG  = 12 + font_size_offset
-    _FS_XL  = 20 + font_size_offset
+    # Treat the setting as a UI scale rather than adding every point directly.
+    # A saved +4 should not turn normal 10pt form text into oversized 14pt text.
+    scaled = round(font_size_offset * 0.5)
+    _FS_SM  = 9  + scaled
+    _FS_MD  = 10 + scaled
+    _FS_LG  = 12 + scaled
+    _FS_XL  = 20 + scaled
 
 
 def make_button(text: str, color: str = ACCENT, fg: str = "#000000") -> QPushButton:
@@ -32,10 +35,11 @@ def make_button(text: str, color: str = ACCENT, fg: str = "#000000") -> QPushBut
             background: {color};
             color: {fg};
             border: none;
-            padding: 7px 14px;
-            font-family: Consolas;
+            border-radius: 7px;
+            padding: 9px 15px;
+            font-family: "Segoe UI";
             font-size: {_FS_MD}pt;
-            font-weight: bold;
+            font-weight: 600;
         }}
         QPushButton:hover {{ background: {color}cc; }}
         QPushButton:disabled {{ background: #2a2a2a; color: #555; }}
@@ -51,9 +55,9 @@ def make_entry(placeholder: str = "", width: int = 0) -> QLineEdit:
             background: {BG3};
             color: {FG};
             border: 1px solid {BORDER};
-            border-radius: 3px;
-            padding: 5px 8px;
-            font-family: Consolas;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-family: "Segoe UI";
             font-size: {_FS_MD}pt;
         }}
         QLineEdit:focus {{ border: 1px solid {ACCENT}; }}
@@ -70,7 +74,7 @@ def make_label(text: str, color: str = FG2, bold: bool = False, size: int = 0) -
     lbl.setStyleSheet(f"""
         QLabel {{
             color: {color};
-            font-family: Consolas;
+            font-family: "Segoe UI";
             font-size: {fs}pt;
             font-weight: {weight};
             background: transparent;

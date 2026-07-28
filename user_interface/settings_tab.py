@@ -113,7 +113,7 @@ class SettingsTab(QWidget):
         tf.setSpacing(10)
 
         tf.addWidget(make_label(
-            "Font size offset  (0 = default 9/10pt, +2 = good for 1440p, +4 for 4K)",
+            "Font size scale  (0 = default, +2 = slightly larger, +4 = comfortable)",
             FG2))
 
         slider_row = QHBoxLayout()
@@ -175,7 +175,8 @@ class SettingsTab(QWidget):
 
     def _offset_label(self, val: int) -> str:
         sign = "+" if val >= 0 else ""
-        sizes = (9 + val, 10 + val, 12 + val)
+        scaled = round(val * 0.5)
+        sizes = (9 + scaled, 10 + scaled, 12 + scaled)
         return f"{sign}{val}  (sizes: {sizes[0]} / {sizes[1]} / {sizes[2]}pt)"
 
     def _update_preview_style(self):

@@ -157,6 +157,23 @@ The output is a DNxHR HQ `.mov` file — a high quality intermediate codec suita
 video editing. You can convert it to H.264/H.265 for distribution afterwards using the
 FFmpeg tab.
 
+### High-throughput TGA processing
+
+The renderer is optimized for Momentum captures that create more than 80 large TGAs
+per second:
+
+- Complete TGAs are consumed immediately from a reusable frame buffer; there is no
+  fixed stability sleep for every file.
+- Bottom-up orientation is corrected by FFmpeg after frame reduction instead of by
+  copying every source frame in Python.
+- When exposure is below `1.0`, source frames outside every retained shutter window
+  are deleted without reading their pixel payload. At `0.5` exposure this removes
+  about half of the TGA read and pipe traffic while preserving the same `tmix`
+  output frames.
+- Each render writes `<base>_render_metrics_<timestamp>.json` beside the output.
+  It records active processing FPS, backlog, bytes read, and time spent scanning,
+  reading, piping, and deleting.
+
 ---
 
 ## Adding New Features
@@ -187,6 +204,40 @@ The idle timeout may have expired before any frames were sent. Increase the idle
 
 **Webm recording has no video stream**
 Momentum's webm encoder fails to write video above ~600fps (That I tested). Use TGA format for high framerates.
+
+---
+
+## Direct GPU Capture
+
+The **GPU Capture** workspace is the recommended high-framerate workflow. It
+captures Momentum's current D3D11 backbuffer directly, accumulates motion blur
+in linear light on the GPU, and streams only completed output frames to
+FFmpeg. It does not use `startmovie`, create TGAs, or build a disk backlog.
+
+On supported Momentum builds, sampling is synchronized to
+`VClient018::FrameStageNotify(FRAME_RENDER_END)`. The Present hook remains
+responsible for copying the completed backbuffer, but accepts at most one
+sample for each engine-render generation. If the engine interface is
+unavailable, the DLL reports and uses the original Present-based fallback.
+
+The workspace includes native DLL building, Momentum discovery, safe injection,
+capture profiles, live source/output counters, finalization, and opening the
+finished video. Momentum must be launched with `-insecure`; use
+`fps_max 0; host_framerate <Source FPS>` before playing the replay.
+
+Capture resolution follows Momentum's D3D11 backbuffer exactly. Run Momentum at
+2560x1440 to create a native 1440p video. The two encoder profiles are:
+
+- **DNxHR HQ YUV422 MOV** — the SourceDemoRender-style editing master.
+- **H.264 High YUV420 MP4** — a CRF 10, broadly compatible YouTube upload.
+
+Completed motion-blurred frames are converted to limited-range BT.709 YUV on
+the GPU before readback. A staging ring overlaps GPU work and CPU transfer,
+avoiding the old 16-bit RGBA pipe and its extreme data rate.
+
+The native probe remains deliberately restricted to the x64 Momentum Mod
+Playtest executable launched with `-insecure`. Technical and command-line
+instructions remain available in `native/capture_probe/README.md`.
 
 ---
 
