@@ -1,66 +1,60 @@
-# Byte-compiled / cache
+# Native build directories
+/build/
+/build-*/
+
+# Visual Studio and MSBuild outputs
+.vs/
+x64/
+Win32/
+Debug/
+Release/
+obj/
+bin/
+
+# CMake-generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+
+# Compiled binaries and linker output
+*.dll
+*.exe
+*.lib
+*.exp
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipdb
+*.iobj
+*.tlog
+*.lastbuildstate
+
+# Generated Visual Studio project files
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# Captured test media
+gpu_capture_*.mov
+gpu_capture_*.mp4
+gpu_capture_*.mkv
+gpu_capture_*.avi
+
+# Diagnostic capture files
+*.bmp
+*.raw
+*.yuv
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Python cache files
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Virtual environments
-.venv/
-venv/
-env/
-ENV/
-
-# Distribution / packaging
-build/
-dist/
-*.egg-info/
-
-# Test / coverage
-.pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-.tox/
-.nox/
-
-# Type checkers
-.mypy_cache/
-.pyre/
-.pytype/
-
-# Linting
-.ruff_cache/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Logs
-*.log
-
-# Environment variables
-.env
-.env.*
-
-# VS Code
-.vscode/
-
-# PyCharm
-.idea/
-
-# macOS
-.DS_Store
-
-# Windows
-Thumbs.db
-desktop.ini
-
-.venv/
-__pycache__/
-*.pyc
-.vscode/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.env
-build/
-dist/
-*.egg-info/
