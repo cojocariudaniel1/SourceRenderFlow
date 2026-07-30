@@ -6,9 +6,9 @@
   "video_width": 1920,
   "video_height": 1080,
   "font_size_offset": 4,
-  "gpu_source_fps": 480,
+  "gpu_source_fps": 1800,
   "gpu_output_fps": 60,
-  "gpu_exposure": 0.5,
-  "gpu_encoder": "youtube",
+  "gpu_exposure": 0.25,
+  "gpu_encoder": "dnxhr",
   "gpu_profile_version": 2
 }

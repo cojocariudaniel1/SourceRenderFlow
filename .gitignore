@@ -58,3 +58,5 @@ gpu_capture_*.avi
 __pycache__/
 *.py[cod]
 *$py.class
+
+native/capture_probe/build-*/
