@@ -85,7 +85,7 @@ class ConverterTab(QWidget):
         self.format_combo.setStyleSheet(combo_style)
         self.resolution_combo.setStyleSheet(combo_style)
         self.frame_rate_combo.setStyleSheet(combo_style)
-        self.input_edit.editingFinished.connect(self._suggest_output)
+        self.input_edit.textChanged.connect(self._suggest_output)
         self.format_combo.currentTextChanged.connect(self._on_format_change)
 
         layout.addLayout(make_browse_row("Source video", self.input_edit))
@@ -113,7 +113,7 @@ class ConverterTab(QWidget):
         self.log = LogWidget(font_size=_FS_MD)
         layout.addWidget(self.log, 1)
 
-    def _suggest_output(self):
+    def _suggest_output(self, *_):
         source = self.input_edit.text().strip()
         if not source:
             return

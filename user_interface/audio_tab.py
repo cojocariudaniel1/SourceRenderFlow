@@ -3,6 +3,8 @@ tabs/audio_tab.py
 Audio tools — add/replace, remove, extract.
 """
 
+import os
+
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFrame,
     QTabWidget, QCheckBox, QButtonGroup, QRadioButton, QMessageBox
@@ -71,6 +73,7 @@ class AudioTab(QWidget):
         fl.addLayout(make_browse_row("Video",  self.aa_video))
         fl.addLayout(make_browse_row("Audio",  self.aa_audio))
         fl.addLayout(make_browse_row("Output", self.aa_out, save=True))
+        self.aa_video.textChanged.connect(self._suggest_add_output)
         layout.addWidget(frame)
 
         self.aa_shortest = QCheckBox("Trim output to shortest stream")
@@ -85,6 +88,26 @@ class AudioTab(QWidget):
         layout.addWidget(make_label("OUTPUT", ACCENT, bold=True))
         layout.addWidget(self.aa_log, 1)
         return w
+
+    def _suggest_add_output(self, *_):
+        source = self.aa_video.text().strip()
+        if source:
+            stem, extension = os.path.splitext(source)
+            self.aa_out.setText(f"{stem}_with_audio{extension or '.mp4'}")
+
+    def _suggest_remove_output(self, *_):
+        source = self.ra_in.text().strip()
+        if source:
+            stem, extension = os.path.splitext(source)
+            self.ra_out.setText(f"{stem}_no_audio{extension or '.mp4'}")
+
+    def _suggest_extract_output(self, *_):
+        source = self.ea_in.text().strip()
+        if source:
+            stem, _ = os.path.splitext(source)
+            formats = ["aac", "mp3", "wav", "flac", "aac"]
+            fmt = formats[max(0, self.ea_fmt_group.checkedId())]
+            self.ea_out.setText(f"{stem}_audio.{fmt}")
 
     def _run_add_audio(self):
         video = self.aa_video.text().strip()
@@ -112,6 +135,7 @@ class AudioTab(QWidget):
         self.ra_out = make_entry("path/to/output.mp4")
         fl.addLayout(make_browse_row("Input",  self.ra_in))
         fl.addLayout(make_browse_row("Output", self.ra_out, save=True))
+        self.ra_in.textChanged.connect(self._suggest_remove_output)
         layout.addWidget(frame)
 
         btn = make_button("▶  REMOVE AUDIO", ACCENT, "#000000")
@@ -146,6 +170,7 @@ class AudioTab(QWidget):
         self.ea_out = make_entry("path/to/output.aac")
         fl.addLayout(make_browse_row("Input",  self.ea_in))
         fl.addLayout(make_browse_row("Output", self.ea_out, save=True))
+        self.ea_in.textChanged.connect(self._suggest_extract_output)
         layout.addWidget(frame)
 
         fmt_frame, fmt_layout = _section("FORMAT")
@@ -165,6 +190,7 @@ class AudioTab(QWidget):
             fmt_row.addWidget(rb)
         fmt_row.addStretch()
         fmt_layout.addLayout(fmt_row)
+        self.ea_fmt_group.buttonClicked.connect(self._suggest_extract_output)
         layout.addWidget(fmt_frame)
 
         btn = make_button("▶  EXTRACT AUDIO", ACCENT, "#000000")

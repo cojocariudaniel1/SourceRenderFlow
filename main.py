@@ -10,6 +10,12 @@ Requirements:
 """
 
 import sys
+import os
+
+# Qt's FFmpeg backend can produce a black video surface on some Windows GPU
+# drivers when converting decoded frames to hardware textures.
+os.environ.setdefault("QT_DISABLE_HW_TEXTURES_CONVERSION", "1")
+
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette, QColor
 from app import MainWindow

@@ -26,6 +26,7 @@ from user_interface import (
     MonitorTab,
     RenderTab,
     SettingsTab,
+    SpeedTab,
 )
 
 
@@ -108,6 +109,7 @@ class MainWindow(QMainWindow):
             ("MONITOR", "System performance", MonitorTab),
             ("CONVERT", "Format and delivery", ConverterTab),
             ("CUT", "Trim media", CutTab),
+            ("SPEED", "Adjust playback speed", SpeedTab),
             ("FFMPEG", "Advanced commands", FFmpegTab),
             ("AUDIO", "Audio utilities", AudioTab),
             ("SETTINGS", "Application defaults", SettingsTab),
