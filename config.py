@@ -7,6 +7,7 @@ DEFAULTS = {
     "ffmpeg":           "ffmpeg",
     "momentum_folder":  r"D:\SteamLibrary\steamapps\common\Momentum Mod Playtest\momentum",
     "output_folder":    r"D:\Output",
+    "last_browse_folder": "",
     "idle_timeout":     120,
     "video_width":      2560,
     "video_height":     1440,

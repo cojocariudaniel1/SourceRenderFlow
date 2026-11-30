@@ -53,7 +53,7 @@ class SpeedTab(QWidget):
 
         self.input_edit = make_entry("Select a video file")
         self.output_edit = make_entry("Choose where to save the sped up video")
-        layout.addLayout(make_browse_row("Source video", self.input_edit))
+        layout.addLayout(make_browse_row("Source video", self.input_edit, cfg=self.cfg))
 
         layout.addWidget(make_label("PLAYBACK SPEED", ACCENT, bold=True))
         self.speed_spin = QDoubleSpinBox()
@@ -71,7 +71,7 @@ class SpeedTab(QWidget):
             "Audio pitch is preserved. The output is re-encoded, so processing takes time.", FG2))
 
         self.input_edit.textChanged.connect(self._suggest_output)
-        layout.addLayout(make_browse_row("Output video", self.output_edit, save=True))
+        layout.addLayout(make_browse_row("Output video", self.output_edit, save=True, cfg=self.cfg))
 
         self.speed_btn = make_button("CHANGE SPEED", ACCENT, "#000000")
         self.cancel_btn = make_button("CANCEL", RED, "#ffffff")

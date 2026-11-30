@@ -88,7 +88,7 @@ class ConverterTab(QWidget):
         self.input_edit.textChanged.connect(self._suggest_output)
         self.format_combo.currentTextChanged.connect(self._on_format_change)
 
-        layout.addLayout(make_browse_row("Source video", self.input_edit))
+        layout.addLayout(make_browse_row("Source video", self.input_edit, cfg=self.cfg))
         layout.addWidget(make_label("CONVERT TO", ACCENT, bold=True))
         layout.addWidget(self.format_combo)
         layout.addWidget(make_label("RESOLUTION", ACCENT, bold=True))
@@ -99,7 +99,7 @@ class ConverterTab(QWidget):
         layout.addWidget(self.frame_rate_combo)
         layout.addWidget(make_label(
             "30 fps is best for small, widely compatible chat videos; choose 60 fps for smoother motion.", FG2))
-        layout.addLayout(make_browse_row("Output video", self.output_edit, save=True))
+        layout.addLayout(make_browse_row("Output video", self.output_edit, save=True, cfg=self.cfg))
 
         self.convert_btn = make_button("CONVERT VIDEO", ACCENT, "#000000")
         self.cancel_btn = make_button("CANCEL", RED, "#ffffff")

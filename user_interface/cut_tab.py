@@ -16,6 +16,7 @@ from PySide6.QtGui import QPixmap
 from constants import BG3, ACCENT, FG, BORDER
 from core.ffmpeg_runner import FFmpegRunner
 from widgets import LogWidget, make_button, make_entry, make_label, make_browse_row
+from widgets.styled import browse_start_directory, remember_browse_directory
 from widgets.styled import _FS_MD
 
 
@@ -117,7 +118,7 @@ class CutTab(QWidget):
         ff.addWidget(make_label("FILES", ACCENT, bold=True))
         self.input_edit = make_entry("path/to/input.mp4")
         self.output_edit = make_entry("path/to/output.mp4")
-        ff.addLayout(make_browse_row("Input", self.input_edit))
+        ff.addLayout(make_browse_row("Input", self.input_edit, cfg=self.cfg))
         self.combine_list = QListWidget()
         self.combine_list.setSelectionMode(QListWidget.ExtendedSelection)
         self.combine_list.setStyleSheet(f"background:{BG3}; color:{FG}; border:1px solid {BORDER};")
@@ -134,7 +135,7 @@ class CutTab(QWidget):
         buttons.addWidget(self.remove_btn)
         buttons.addStretch()
         ff.addLayout(buttons)
-        ff.addLayout(make_browse_row("Output", self.output_edit, save=True))
+        ff.addLayout(make_browse_row("Output", self.output_edit, save=True, cfg=self.cfg))
         self.input_edit.textChanged.connect(self._suggest_output)
         layout.addWidget(files_frame)
 
@@ -177,6 +178,28 @@ class CutTab(QWidget):
         frame_controls.addWidget(self.speed_combo)
         frame_controls.addStretch()
         pv.addLayout(frame_controls)
+        seek_controls = QHBoxLayout()
+        self.skip_back_10_btn = make_button("−10 SEC", ACCENT, "#000000")
+        self.skip_back_5_btn = make_button("−5 SEC", ACCENT, "#000000")
+        self.skip_forward_5_btn = make_button("+5 SEC", ACCENT, "#000000")
+        self.skip_forward_10_btn = make_button("+10 SEC", ACCENT, "#000000")
+        self.skip_back_10_btn.setToolTip("Seek backward 10 seconds")
+        self.skip_back_5_btn.setToolTip("Seek backward 5 seconds")
+        self.skip_forward_5_btn.setToolTip("Seek forward 5 seconds")
+        self.skip_forward_10_btn.setToolTip("Seek forward 10 seconds")
+        self.skip_back_10_btn.clicked.connect(lambda: self._skip_seconds(-10))
+        self.skip_back_5_btn.clicked.connect(lambda: self._skip_seconds(-5))
+        self.skip_forward_5_btn.clicked.connect(lambda: self._skip_seconds(5))
+        self.skip_forward_10_btn.clicked.connect(lambda: self._skip_seconds(10))
+        for button in (
+            self.skip_back_10_btn,
+            self.skip_back_5_btn,
+            self.skip_forward_5_btn,
+            self.skip_forward_10_btn,
+        ):
+            seek_controls.addWidget(button)
+        seek_controls.addStretch()
+        pv.addLayout(seek_controls)
         self.preview_status = make_label("Select a video to preview")
         pv.addWidget(self.preview_status)
         layout.addWidget(preview)
@@ -209,13 +232,22 @@ class CutTab(QWidget):
         self.range_slider = RangeSlider()
         self.range_slider.rangeChanged.connect(self._range_changed)
         tf.addWidget(self.range_slider)
-        for label, widget in [("Start (HH:MM:SS or sec)", self.start_edit),
-                              ("End   (HH:MM:SS or sec)", self.end_edit)]:
+        self.set_start_btn = make_button("SET START", ACCENT, "#000000")
+        self.set_start_btn.setToolTip("Use the video's current playback position as the start time")
+        self.set_start_btn.clicked.connect(self._set_start_from_playhead)
+        self.set_end_btn = make_button("SET END", ACCENT, "#000000")
+        self.set_end_btn.setToolTip("Use the video's current playback position as the end time")
+        self.set_end_btn.clicked.connect(self._set_end_from_playhead)
+        for label, widget, button in [
+            ("Start (HH:MM:SS or sec)", self.start_edit, self.set_start_btn),
+            ("End   (HH:MM:SS or sec)", self.end_edit, self.set_end_btn),
+        ]:
             row = QHBoxLayout()
             lbl = make_label(label)
             lbl.setFixedWidth(180)
             row.addWidget(lbl)
             row.addWidget(widget)
+            row.addWidget(button)
             row.addStretch()
             tf.addLayout(row)
         self.start_edit.editingFinished.connect(self._time_fields_changed)
@@ -239,10 +271,16 @@ class CutTab(QWidget):
         layout.addWidget(self.log)
 
     def _suggest_output(self, *_):
-        source = self.input_edit.text().strip()
+        if self.combine_check.isChecked():
+            if not self.combine_list.count():
+                return
+            source = self.combine_list.item(0).text()
+            suffix = "_combined"
+        else:
+            source = self.input_edit.text().strip()
+            suffix = "_cut"
         if source:
             stem, extension = os.path.splitext(source)
-            suffix = "_combined" if self.combine_check.isChecked() else "_cut"
             self.output_edit.setText(f"{stem}{suffix}{extension or '.mp4'}")
 
     def _load_preview(self, path):
@@ -299,6 +337,13 @@ class CutTab(QWidget):
 
     def _seek(self, position):
         self.player.setPosition(position)
+
+    def _skip_seconds(self, seconds):
+        duration = self.player.duration()
+        if duration <= 0:
+            return
+        position = self.player.position() + seconds * 1000
+        self.player.setPosition(max(0, min(position, duration)))
 
     def _metadata_changed(self):
         try:
@@ -379,35 +424,57 @@ class CutTab(QWidget):
         self.range_slider.set_range(self._parse_time(self.start_edit.text()),
                                     self._parse_time(self.end_edit.text()))
 
+    def _set_start_from_playhead(self):
+        self.start_edit.setText(self._format_time(self.player.position()))
+        self._time_fields_changed()
+
+    def _set_end_from_playhead(self):
+        self.end_edit.setText(self._format_time(self.player.position()))
+        self._time_fields_changed()
+
     def _set_combine_mode(self, enabled):
         self.combine_list.setVisible(enabled)
         self.add_btn.setVisible(enabled)
         self.remove_btn.setVisible(enabled)
         self.start_edit.setEnabled(not enabled)
         self.end_edit.setEnabled(not enabled)
+        self.set_start_btn.setEnabled(not enabled)
+        self.set_end_btn.setEnabled(not enabled)
         self.reenc_check.setEnabled(not enabled)
         self.range_slider.setEnabled(not enabled)
         self.position_slider.setEnabled(not enabled)
         self.play_btn.setEnabled(not enabled)
         self.previous_frame_btn.setEnabled(not enabled)
         self.next_frame_btn.setEnabled(not enabled)
+        for button in (
+            self.skip_back_10_btn,
+            self.skip_back_5_btn,
+            self.skip_forward_5_btn,
+            self.skip_forward_10_btn,
+        ):
+            button.setEnabled(not enabled)
         self.speed_combo.setEnabled(not enabled)
         self.cut_btn.setText("COMBINE VIDEOS" if enabled else "✂  CUT VIDEO")
         self._suggest_output()
 
     def _add_videos(self):
+        start_directory = browse_start_directory(self.cfg)
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "Select videos in combine order", "",
+            self, "Select videos in combine order", start_directory,
             "Video files (*.mp4 *.mkv *.mov *.avi *.webm);;All files (*)")
+        if paths:
+            remember_browse_directory(self.cfg, paths[0])
         existing = {self.combine_list.item(i).text() for i in range(self.combine_list.count())}
         for path in paths:
             if path not in existing:
                 self.combine_list.addItem(path)
                 existing.add(path)
+        self._suggest_output()
 
     def _remove_videos(self):
         for item in self.combine_list.selectedItems():
             self.combine_list.takeItem(self.combine_list.row(item))
+        self._suggest_output()
 
     def _cut(self):
         if self.combine_check.isChecked():
@@ -454,7 +521,7 @@ class CutTab(QWidget):
         self.log.write("$ " + shlex.join(cmd) + "\n\n", "accent")
         self.cut_btn.setEnabled(False)
         self.runner = FFmpegRunner(
-            on_output=lambda line: self._signals.output.emit(line, "dim"),
+            on_output=lambda line: self._signals.output.emit(line, "info"),
             on_finished=lambda rc: self._signals.finished.emit(rc),
         )
         self.runner.run(cmd)

@@ -120,8 +120,8 @@ class RenderTab(QWidget):
         self.basename_edit = make_entry()
         self.basename_edit.setText("surf_eryr2")
 
-        path_layout.addLayout(make_browse_row("Momentum", self.momentum_edit, is_dir=True))
-        path_layout.addLayout(make_browse_row("Output",   self.output_edit,   is_dir=True))
+        path_layout.addLayout(make_browse_row("Momentum", self.momentum_edit, is_dir=True, cfg=self.cfg))
+        path_layout.addLayout(make_browse_row("Output",   self.output_edit,   is_dir=True, cfg=self.cfg))
         path_layout.addWidget(make_label("Base Name"))
         path_layout.addWidget(self.basename_edit)
         left.addWidget(path_frame)

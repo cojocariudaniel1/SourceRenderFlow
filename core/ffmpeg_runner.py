@@ -2,6 +2,14 @@ import subprocess
 import threading
 import shlex # Pentru parsarea corectă a comenzilor
 
+
+def _normalize_returncode(returncode: int) -> int:
+    """Convert Windows DWORD exit codes to signed values usable by Qt signals."""
+    if returncode > 0x7FFFFFFF:
+        returncode -= 0x100000000
+    return returncode
+
+
 class FFmpegRunner:
     def __init__(self, on_output, on_finished):
         self.on_output   = on_output
@@ -31,7 +39,7 @@ class FFmpegRunner:
                         self.on_output(line)
                 
                 self._proc.wait()
-                self.on_finished(self._proc.returncode)
+                self.on_finished(_normalize_returncode(self._proc.returncode))
             except Exception as e:
                 self.on_output(f"Error starting process: {e}")
                 self.on_finished(-1)

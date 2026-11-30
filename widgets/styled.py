@@ -4,6 +4,9 @@ Reusable styled PySide6 widgets matching the Render Flow dark theme.
 Font sizes are driven by _FONT_SIZE which is set once at startup via init_theme().
 """
 
+import os
+
+import config
 from PySide6.QtWidgets import QPushButton, QLineEdit, QLabel, QFrame, QHBoxLayout, QFileDialog
 from PySide6.QtCore import Qt
 from constants import BG, BG3, FG, FG2, ACCENT, BORDER
@@ -13,6 +16,31 @@ _FS_SM  = 9
 _FS_MD  = 10
 _FS_LG  = 12
 _FS_XL  = 20
+
+
+def browse_start_directory(cfg: dict, current_path: str = "", is_dir: bool = False) -> str:
+    """Choose a valid starting directory for a file dialog."""
+    remembered = cfg.get("last_browse_folder", "")
+    if os.path.isdir(remembered):
+        return remembered
+
+    if current_path:
+        current_directory = current_path if is_dir else os.path.dirname(current_path)
+        if os.path.isdir(current_directory):
+            return current_directory
+
+    output_folder = cfg.get("output_folder", "")
+    if os.path.isdir(output_folder):
+        return output_folder
+    return os.path.expanduser("~")
+
+
+def remember_browse_directory(cfg: dict, path: str, is_dir: bool = False) -> None:
+    """Persist the folder containing the selected file, or the selected folder."""
+    folder = path if is_dir else os.path.dirname(path)
+    if folder:
+        cfg["last_browse_folder"] = folder
+        config.save(cfg)
 
 
 def init_theme(font_size_offset: int = 0):
@@ -83,7 +111,13 @@ def make_label(text: str, color: str = FG2, bold: bool = False, size: int = 0) -
     return lbl
 
 
-def make_browse_row(label_text: str, line_edit: QLineEdit, is_dir: bool = False, save: bool = False) -> QHBoxLayout:
+def make_browse_row(
+    label_text: str,
+    line_edit: QLineEdit,
+    is_dir: bool = False,
+    save: bool = False,
+    cfg: dict | None = None,
+) -> QHBoxLayout:
     """Returns a layout row: label + entry + browse button."""
     row = QHBoxLayout()
     row.setContentsMargins(0, 0, 0, 0)
@@ -107,16 +141,30 @@ def make_browse_row(label_text: str, line_edit: QLineEdit, is_dir: bool = False,
     """)
 
     def browse():
+        settings = cfg if cfg is not None else {}
+        start_directory = browse_start_directory(settings, line_edit.text().strip(), is_dir)
         if is_dir:
-            path = QFileDialog.getExistingDirectory()
+            path = QFileDialog.getExistingDirectory(
+                line_edit.window(), "Select folder", start_directory
+            )
         elif save:
             path, _ = QFileDialog.getSaveFileName(
-                filter="Video (*.mp4 *.mov *.mkv);;Audio (*.aac *.mp3 *.wav);;All (*.*)")
+                line_edit.window(),
+                "Save file",
+                start_directory,
+                "Video (*.mp4 *.mov *.mkv);;Audio (*.aac *.mp3 *.wav);;All (*.*)",
+            )
         else:
             path, _ = QFileDialog.getOpenFileName(
-                filter="Media (*.mp4 *.mov *.mkv *.webm *.avi *.mp3 *.aac *.wav *.flac);;All (*.*)")
+                line_edit.window(),
+                "Open file",
+                start_directory,
+                "Media (*.mp4 *.mov *.mkv *.webm *.avi *.mp3 *.aac *.wav *.flac);;All (*.*)",
+            )
         if path:
             line_edit.setText(path.replace("/", "\\"))
+            if cfg is not None:
+                remember_browse_directory(cfg, path, is_dir)
 
     btn.clicked.connect(browse)
     row.addWidget(btn)

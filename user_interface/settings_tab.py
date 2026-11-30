@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QTimer
 import config
 from constants import BG3, BG2, ACCENT, ACCENT2, GREEN, FG, FG2, BORDER, PROGRESS
 from widgets import make_button, make_entry, make_label, make_browse_row
+from widgets.styled import browse_start_directory, remember_browse_directory
 from widgets.styled import init_theme
 
 
@@ -73,8 +74,8 @@ class SettingsTab(QWidget):
         self.output_edit = make_entry()
         self.output_edit.setText(self.cfg.get("output_folder", ""))
 
-        pf.addLayout(make_browse_row("Momentum folder", self.momentum_edit, is_dir=True))
-        pf.addLayout(make_browse_row("Output folder",   self.output_edit,   is_dir=True))
+        pf.addLayout(make_browse_row("Momentum folder", self.momentum_edit, is_dir=True, cfg=self.cfg))
+        pf.addLayout(make_browse_row("Output folder",   self.output_edit,   is_dir=True, cfg=self.cfg))
         layout.addWidget(path_frame)
 
         # ── Recording ─────────────────────────────────────────
@@ -200,10 +201,13 @@ class SettingsTab(QWidget):
     # ── Actions ───────────────────────────────────────────────
 
     def _browse_ffmpeg(self):
+        start_directory = browse_start_directory(self.cfg, self.ffmpeg_edit.text().strip())
         path, _ = QFileDialog.getOpenFileName(
-            filter="Executable (*.exe);;All (*.*)")
+            self, "Select FFmpeg executable", start_directory,
+            "Executable (*.exe);;All (*.*)")
         if path:
             self.ffmpeg_edit.setText(path.replace("/", "\\"))
+            remember_browse_directory(self.cfg, path)
 
     def _save(self):
         try:
